@@ -1,0 +1,19 @@
+# Node
+node_modules/
+app/dist/
+app/lambda.zip
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+backend.hcl
+backend_override.tf
+*.auto.tfvars
+# .terraform.lock.hcl is committed on purpose (pins provider checksums)
+
+# Local env / secrets: config comes from Secrets Manager, never from files
+.env
+.env.*

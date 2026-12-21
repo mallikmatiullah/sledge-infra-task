@@ -1,0 +1,26 @@
+{
+  "name": "sledge-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minimal Express API that serves files from a private S3 bucket via presigned URLs",
+  "main": "src/lambda.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/",
+    "build": "esbuild src/lambda.js --bundle --platform=node --target=node22 --outfile=dist/index.js && cd dist && zip -q -r ../lambda.zip index.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.700.0",
+    "@aws-sdk/client-secrets-manager": "^3.700.0",
+    "@aws-sdk/s3-request-presigner": "^3.700.0",
+    "express": "^5.1.0",
+    "serverless-http": "^3.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "supertest": "^7.1.0"
+  }
+}

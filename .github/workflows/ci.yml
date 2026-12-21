@@ -1,0 +1,170 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Nothing gets write access unless a job asks for it.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "22"
+  TERRAFORM_VERSION: "1.16.6"
+  GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  dependency-scan:
+    name: Dependency scan (npm audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Any advisory of any severity, in prod or dev dependencies, fails the job.
+      - run: npm audit --audit-level=low
+      # Checks registry signatures and provenance of every installed package.
+      - run: npm ci --ignore-scripts && npm audit signatures
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scan the whole history, not just the last commit
+          persist-credentials: false
+      - name: Install gitleaks (pinned version, checksum verified)
+        run: |
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$tarball" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum --check --strict
+          tar -xzf "$tarball" gitleaks
+          sudo install gitleaks /usr/local/bin/gitleaks
+      - name: Scan git history
+        run: gitleaks git --redact --verbose --exit-code 1 .
+
+  terraform:
+    name: Terraform fmt / validate / plan
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/envs/dev
+    env:
+      # Placeholder credentials for the local STS mock. No real AWS access.
+      AWS_ACCESS_KEY_ID: placeholder
+      AWS_SECRET_ACCESS_KEY: placeholder
+      AWS_REGION: eu-west-1
+    services:
+      moto:
+        image: motoserver/moto:5.2.7 # keep in sync with scripts/offline-plan.sh
+        ports:
+          - 5000:5000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive ../..
+      # CI never reads or writes real state: swap the S3 backend for a local,
+      # throwaway one (backend_override.tf is git-ignored).
+      - name: Use a throwaway local backend
+        run: printf 'terraform {\n  backend "local" {}\n}\n' > backend_override.tf
+      - run: terraform init -input=false
+      - run: terraform validate
+      # Offline plan: the official modules call sts:GetCallerIdentity, which the
+      # moto service container answers with placeholder account 123456789012.
+      # Every resource is new, so no other AWS API is called.
+      - name: Offline plan
+        run: |
+          timeout 60 bash -c 'until curl -sf http://127.0.0.1:5000/moto-api/ >/dev/null; do sleep 1; done'
+          terraform plan -input=false -lock=false \
+            -var "sts_endpoint=http://127.0.0.1:5000" -out offline.tfplan
+          terraform show -no-color offline.tfplan > terraform-plan.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: terraform-plan
+          path: infra/envs/dev/terraform-plan.txt
+
+  deploy:
+    name: Deploy
+    needs: [test, dependency-scan, secret-scan, terraform]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # The deploy role trusts only this environment (see infra/modules/deploy-role).
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # OIDC token for AssumeRoleWithWebIdentity
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lambda-${{ github.sha }}
+          path: app/lambda.zip
+
+      # The real deploy only runs once AWS_DEPLOY_ROLE_ARN and
+      # AWS_LAMBDA_FUNCTION are set on the "production" environment (values
+      # come from `terraform output`). Until then the job stops after the build.
+      - name: Skip notice
+        if: vars.AWS_DEPLOY_ROLE_ARN == ''
+        run: echo "::notice::AWS_DEPLOY_ROLE_ARN is not set on the production environment; built the package, skipping the AWS deploy."
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        if: vars.AWS_DEPLOY_ROLE_ARN != ''
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: gha-${{ github.run_id }}
+      - name: Update Lambda code
+        if: vars.AWS_DEPLOY_ROLE_ARN != ''
+        env:
+          FUNCTION: ${{ vars.AWS_LAMBDA_FUNCTION }}
+        run: |
+          aws lambda update-function-code --function-name "$FUNCTION" --zip-file fileb://lambda.zip --output text --query CodeSha256
+          aws lambda wait function-updated-v2 --function-name "$FUNCTION"
