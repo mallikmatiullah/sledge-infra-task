@@ -11,12 +11,13 @@ state bucket.
 
 ```bash
 export AWS_PROFILE=<your-profile>
-export AWS_REGION=eu-west-1
+export AWS_REGION=us-east-1
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 BUCKET="sledge-tfstate-${ACCOUNT_ID}-${AWS_REGION}"
 
-aws s3api create-bucket --bucket "$BUCKET" \
-  --create-bucket-configuration LocationConstraint="$AWS_REGION"
+# us-east-1 takes no LocationConstraint; any other region needs
+#   --create-bucket-configuration LocationConstraint="$AWS_REGION"
+aws s3api create-bucket --bucket "$BUCKET"
 
 # Private, versioned (to recover earlier state), encrypted, TLS only
 aws s3api put-public-access-block --bucket "$BUCKET" \

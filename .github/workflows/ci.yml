@@ -85,7 +85,7 @@ jobs:
       # Placeholder credentials for the local STS mock. No real AWS access.
       AWS_ACCESS_KEY_ID: placeholder
       AWS_SECRET_ACCESS_KEY: placeholder
-      AWS_REGION: eu-west-1
+      AWS_REGION: us-east-1
     services:
       moto:
         image: motoserver/moto:5.2.7 # keep in sync with scripts/offline-plan.sh

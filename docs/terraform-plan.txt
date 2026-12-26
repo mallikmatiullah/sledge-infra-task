@@ -1,0 +1,762 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # module.api.module.app_role.data.aws_iam_policy_document.inline[0] will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "inline" {
+      + id                        = (known after apply)
+      + json                      = (known after apply)
+      + minified_json             = (known after apply)
+      + override_policy_documents = []
+      + source_policy_documents   = []
+
+      + statement {
+          + actions   = [
+              + "s3:GetObject",
+            ]
+          + effect    = "Allow"
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "PresignDownloads"
+        }
+      + statement {
+          + actions   = [
+              + "s3:PutObject",
+            ]
+          + effect    = "Allow"
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "PresignUploads"
+        }
+      + statement {
+          + actions   = [
+              + "secretsmanager:GetSecretValue",
+            ]
+          + effect    = "Allow"
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "ReadAppSecret"
+        }
+      + statement {
+          + actions   = [
+              + "logs:CreateLogStream",
+              + "logs:PutLogEvents",
+            ]
+          + effect    = "Allow"
+          + resources = [
+              + "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/sledge-dev-api:log-stream:*",
+            ]
+          + sid       = "WriteOwnLogs"
+        }
+    }
+
+  # module.api.module.app_role.aws_iam_role.this[0] will be created
+  + resource "aws_iam_role" "this" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "lambda.amazonaws.com"
+                        }
+                      + Sid       = "LambdaAssume"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + description           = "Execution role for the sledge-dev-api Lambda function"
+      + force_detach_policies = true
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "sledge-dev-api-app"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags                  = {
+          + "Environment" = "dev"
+          + "Project"     = "sledge"
+        }
+      + tags_all              = {
+          + "Environment" = "dev"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "sledge"
+          + "Repository"  = "mallikmatiullah/sledge-infra-task"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.api.module.app_role.aws_iam_role_policy.inline[0] will be created
+  + resource "aws_iam_role_policy" "inline" {
+      + id          = (known after apply)
+      + name        = "sledge-dev-api-app"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = "sledge-dev-api-app"
+    }
+
+  # module.api.module.app_secret.aws_secretsmanager_secret.this[0] will be created
+  + resource "aws_secretsmanager_secret" "this" {
+      + arn                            = (known after apply)
+      + description                    = "Runtime config for sledge-dev-api. JSON: {\"apiKey\": \"...\"}"
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = "sledge-dev-api/app"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 7
+      + region                         = "us-east-1"
+      + tags                           = {
+          + "Environment" = "dev"
+          + "Project"     = "sledge"
+        }
+      + tags_all                       = {
+          + "Environment" = "dev"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "sledge"
+          + "Repository"  = "mallikmatiullah/sledge-infra-task"
+        }
+    }
+
+  # module.api.module.http_api.aws_apigatewayv2_api.this[0] will be created
+  + resource "aws_apigatewayv2_api" "this" {
+      + api_endpoint                 = (known after apply)
+      + api_key_selection_expression = "$request.header.x-api-key"
+      + arn                          = (known after apply)
+      + description                  = "HTTP API for sledge-dev-api"
+      + execution_arn                = (known after apply)
+      + id                           = (known after apply)
+      + ip_address_type              = (known after apply)
+      + name                         = "sledge-dev-api"
+      + protocol_type                = "HTTP"
+      + region                       = "us-east-1"
+      + route_selection_expression   = "$request.method $request.path"
+      + tags                         = {
+          + "Environment" = "dev"
+          + "Project"     = "sledge"
+        }
+      + tags_all                     = {
+          + "Environment" = "dev"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "sledge"
+          + "Repository"  = "mallikmatiullah/sledge-infra-task"
+        }
+    }
+
+  # module.api.module.http_api.aws_apigatewayv2_integration.this["$default"] will be created
+  + resource "aws_apigatewayv2_integration" "this" {
+      + api_id                                    = (known after apply)
+      + connection_type                           = "INTERNET"
+      + id                                        = (known after apply)
+      + integration_response_selection_expression = (known after apply)
+      + integration_type                          = "AWS_PROXY"
+      + integration_uri                           = (known after apply)
+      + payload_format_version                    = "2.0"
+      + region                                    = "us-east-1"
+      + timeout_milliseconds                      = 10000
+    }
+
+  # module.api.module.http_api.aws_apigatewayv2_route.this["$default"] will be created
+  + resource "aws_apigatewayv2_route" "this" {
+      + api_id             = (known after apply)
+      + api_key_required   = false
+      + authorization_type = "NONE"
+      + id                 = (known after apply)
+      + region             = "us-east-1"
+      + route_key          = "$default"
+      + target             = (known after apply)
+    }
+
+  # module.api.module.http_api.aws_apigatewayv2_stage.this[0] will be created
+  + resource "aws_apigatewayv2_stage" "this" {
+      + api_id        = (known after apply)
+      + arn           = (known after apply)
+      + auto_deploy   = true
+      + deployment_id = (known after apply)
+      + execution_arn = (known after apply)
+      + id            = (known after apply)
+      + invoke_url    = (known after apply)
+      + name          = "$default"
+      + region        = "us-east-1"
+      + tags          = {
+          + "Environment" = "dev"
+          + "Project"     = "sledge"
+        }
+      + tags_all      = {
+          + "Environment" = "dev"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "sledge"
+          + "Repository"  = "mallikmatiullah/sledge-infra-task"
+        }
+
+      + access_log_settings {
+          + destination_arn = (known after apply)
+          + format          = jsonencode(
+                {
+                  + error          = "$context.integrationErrorMessage"
+                  + httpMethod     = "$context.httpMethod"
+                  + ip             = "$context.identity.sourceIp"
+                  + latency        = "$context.integrationLatency"
+                  + requestId      = "$context.requestId"
+                  + requestTime    = "$context.requestTime"
+                  + responseLength = "$context.responseLength"
+                  + routeKey       = "$context.routeKey"
+                  + status         = "$context.status"
+                }
+            )
+        }
+
+      + default_route_settings {
+          + data_trace_enabled       = false
+          + detailed_metrics_enabled = true
+          + logging_level            = (known after apply)
+          + throttling_burst_limit   = 100
+          + throttling_rate_limit    = 50
+        }
+
+      + route_settings {
+          + data_trace_enabled       = false
+          + detailed_metrics_enabled = true
+          + logging_level            = (known after apply)
+          + route_key                = "$default"
+          + throttling_burst_limit   = 100
+          + throttling_rate_limit    = 50
+        }
+    }
+
+  # module.api.module.http_api.aws_cloudwatch_log_group.this["this"] will be created
+  + resource "aws_cloudwatch_log_group" "this" {
+      + arn                         = (known after apply)
+      + deletion_protection_enabled = (known after apply)
+      + id                          = (known after apply)
+      + log_group_class             = (known after apply)
+      + name                        = "/aws/apigateway/sledge-dev-api/default"
+      + name_prefix                 = (known after apply)
+      + region                      = "us-east-1"
+      + retention_in_days           = 30
+      + skip_destroy                = false
+      + tags                        = {
+          + "Environment" = "dev"
+          + "Project"     = "sledge"
+        }
+      + tags_all                    = {
+          + "Environment" = "dev"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "sledge"
+          + "Repository"  = "mallikmatiullah/sledge-infra-task"
+        }
+    }
+
+  # module.api.module.lambda.aws_cloudwatch_log_group.lambda[0] will be created
+  + resource "aws_cloudwatch_log_group" "lambda" {
+      + arn                         = (known after apply)
+      + deletion_protection_enabled = (known after apply)
+      + id                          = (known after apply)
+      + log_group_class             = (known after apply)
+      + name                        = "/aws/lambda/sledge-dev-api"
+      + name_prefix                 = (known after apply)
+      + region                      = "us-east-1"
+      + retention_in_days           = 30
+      + skip_destroy                = false
+      + tags                        = {
+          + "Environment" = "dev"
+          + "Project"     = "sledge"
+        }
+      + tags_all                    = {
+          + "Environment" = "dev"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "sledge"
+          + "Repository"  = "mallikmatiullah/sledge-infra-task"
+        }
+    }
+
+  # module.api.module.lambda.aws_lambda_function.this[0] will be created
+  + resource "aws_lambda_function" "this" {
+      + architectures                  = [
+          + "arm64",
+        ]
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + description                    = "Express API for sledge-dev-api"
+      + filename                       = "../../../app/lambda.zip"
+      + function_name                  = "sledge-dev-api"
+      + handler                        = "index.handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 512
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "nodejs22.x"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = (known after apply)
+      + source_code_size               = (known after apply)
+      + tags                           = {
+          + "Environment" = "dev"
+          + "Project"     = "sledge"
+        }
+      + tags_all                       = {
+          + "Environment" = "dev"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "sledge"
+          + "Repository"  = "mallikmatiullah/sledge-infra-task"
+        }
+      + timeout                        = 10
+      + version                        = (known after apply)
+
+      + environment {
+          + variables = (known after apply)
+        }
+
+      + ephemeral_storage {
+          + size = 512
+        }
+
+      + logging_config {
+          + application_log_level = "INFO"
+          + log_format            = "JSON"
+          + log_group             = (known after apply)
+          + system_log_level      = "INFO"
+        }
+
+      + tracing_config (known after apply)
+    }
+
+  # module.api.module.lambda.aws_lambda_permission.unqualified_alias_triggers["APIGateway"] will be created
+  + resource "aws_lambda_permission" "unqualified_alias_triggers" {
+      + action              = "lambda:InvokeFunction"
+      + function_name       = "sledge-dev-api"
+      + id                  = (known after apply)
+      + principal           = "apigateway.amazonaws.com"
+      + region              = "us-east-1"
+      + source_arn          = (known after apply)
+      + statement_id        = (known after apply)
+      + statement_id_prefix = "APIGateway"
+    }
+
+  # module.deploy_role.module.deploy_role.data.aws_caller_identity.current[0] will be read during apply
+  # (depends on a resource or a module with changes pending)
+ <= data "aws_caller_identity" "current" {
+      + account_id = (known after apply)
+      + arn        = (known after apply)
+      + id         = (known after apply)
+      + user_id    = (known after apply)
+    }
+
+  # module.deploy_role.module.deploy_role.data.aws_iam_policy_document.inline[0] will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "inline" {
+      + id                        = (known after apply)
+      + json                      = (known after apply)
+      + minified_json             = (known after apply)
+      + override_policy_documents = []
+      + source_policy_documents   = []
+
+      + statement {
+          + actions   = [
+              + "lambda:GetFunction",
+              + "lambda:GetFunctionConfiguration",
+              + "lambda:UpdateFunctionCode",
+            ]
+          + effect    = "Allow"
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "DeployFunctionCode"
+        }
+    }
+
+  # module.deploy_role.module.deploy_role.data.aws_iam_policy_document.this[0] will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "this" {
+      + id                        = (known after apply)
+      + json                      = (known after apply)
+      + minified_json             = (known after apply)
+      + override_policy_documents = []
+      + source_policy_documents   = []
+
+      + statement {
+          + actions = [
+              + "sts:AssumeRoleWithWebIdentity",
+              + "sts:TagSession",
+            ]
+          + sid     = "GithubOidcAuth"
+
+          + condition {
+              + test     = "ForAllValues:StringEquals"
+              + values   = [
+                  + "https://token.actions.githubusercontent.com",
+                ]
+              + variable = "token.actions.githubusercontent.com:iss"
+            }
+          + condition {
+              + test     = "ForAllValues:StringEquals"
+              + values   = [
+                  + "sts.amazonaws.com",
+                ]
+              + variable = "token.actions.githubusercontent.com:aud"
+            }
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + "repo:mallikmatiullah/sledge-infra-task:environment:production",
+                ]
+              + variable = "token.actions.githubusercontent.com:sub"
+            }
+
+          + principals {
+              + identifiers = [
+                  + (known after apply),
+                ]
+              + type        = "Federated"
+            }
+        }
+    }
+
+  # module.deploy_role.module.deploy_role.data.aws_partition.current[0] will be read during apply
+  # (depends on a resource or a module with changes pending)
+ <= data "aws_partition" "current" {
+      + dns_suffix         = (known after apply)
+      + id                 = (known after apply)
+      + partition          = (known after apply)
+      + reverse_dns_prefix = (known after apply)
+    }
+
+  # module.deploy_role.module.deploy_role.aws_iam_role.this[0] will be created
+  + resource "aws_iam_role" "this" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = (known after apply)
+      + create_date           = (known after apply)
+      + description           = "GitHub Actions deploy role for sledge-dev (code deploys only)"
+      + force_detach_policies = true
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "sledge-dev-deploy"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags                  = {
+          + "Environment" = "dev"
+          + "Project"     = "sledge"
+        }
+      + tags_all              = {
+          + "Environment" = "dev"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "sledge"
+          + "Repository"  = "mallikmatiullah/sledge-infra-task"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.deploy_role.module.deploy_role.aws_iam_role_policy.inline[0] will be created
+  + resource "aws_iam_role_policy" "inline" {
+      + id          = (known after apply)
+      + name        = "sledge-dev-deploy"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = "sledge-dev-deploy"
+    }
+
+  # module.deploy_role.module.github_oidc_provider.aws_iam_openid_connect_provider.this[0] will be created
+  + resource "aws_iam_openid_connect_provider" "this" {
+      + arn             = (known after apply)
+      + client_id_list  = [
+          + "sts.amazonaws.com",
+        ]
+      + id              = (known after apply)
+      + tags            = {
+          + "Environment" = "dev"
+          + "Project"     = "sledge"
+        }
+      + tags_all        = {
+          + "Environment" = "dev"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "sledge"
+          + "Repository"  = "mallikmatiullah/sledge-infra-task"
+        }
+      + thumbprint_list = [
+          + "ab9d0263244dd0326eb67015705a667e79cfe998",
+          + "cbcfd09ce3cd22d99d94e58f92e9898fbee51a5e",
+          + "d367a47959a77b088bec4fe3e7dd3ec9ba733ab5",
+        ]
+      + url             = "https://token.actions.githubusercontent.com"
+    }
+
+  # module.files_bucket.module.bucket.aws_s3_bucket.this[0] will be created
+  + resource "aws_s3_bucket" "this" {
+      + acceleration_status         = (known after apply)
+      + acl                         = (known after apply)
+      + arn                         = (known after apply)
+      + bucket                      = "sledge-dev-files-123456789012-us-east-1"
+      + bucket_domain_name          = (known after apply)
+      + bucket_namespace            = (known after apply)
+      + bucket_prefix               = (known after apply)
+      + bucket_region               = (known after apply)
+      + bucket_regional_domain_name = (known after apply)
+      + force_destroy               = false
+      + hosted_zone_id              = (known after apply)
+      + id                          = (known after apply)
+      + object_lock_enabled         = false
+      + policy                      = (known after apply)
+      + region                      = "us-east-1"
+      + request_payer               = (known after apply)
+      + tags                        = {
+          + "Environment" = "dev"
+          + "Project"     = "sledge"
+        }
+      + tags_all                    = {
+          + "Environment" = "dev"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "sledge"
+          + "Repository"  = "mallikmatiullah/sledge-infra-task"
+        }
+      + website_domain              = (known after apply)
+      + website_endpoint            = (known after apply)
+
+      + cors_rule (known after apply)
+
+      + grant (known after apply)
+
+      + lifecycle_rule (known after apply)
+
+      + logging (known after apply)
+
+      + object_lock_configuration (known after apply)
+
+      + replication_configuration (known after apply)
+
+      + server_side_encryption_configuration (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # module.files_bucket.module.bucket.aws_s3_bucket_lifecycle_configuration.this[0] will be created
+  + resource "aws_s3_bucket_lifecycle_configuration" "this" {
+      + bucket                                 = (known after apply)
+      + expected_bucket_owner                  = (known after apply)
+      + id                                     = (known after apply)
+      + region                                 = "us-east-1"
+      + transition_default_minimum_object_size = "all_storage_classes_128K"
+
+      + rule {
+          + id     = "expire-noncurrent-versions"
+          + status = "Enabled"
+            # (1 unchanged attribute hidden)
+
+          + abort_incomplete_multipart_upload {
+              + days_after_initiation = 7
+            }
+
+          + filter {
+                # (1 unchanged attribute hidden)
+            }
+
+          + noncurrent_version_expiration {
+              + noncurrent_days = 30
+            }
+        }
+    }
+
+  # module.files_bucket.module.bucket.aws_s3_bucket_ownership_controls.this[0] will be created
+  + resource "aws_s3_bucket_ownership_controls" "this" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + region = "us-east-1"
+
+      + rule {
+          + object_ownership = "BucketOwnerEnforced"
+        }
+    }
+
+  # module.files_bucket.module.bucket.aws_s3_bucket_policy.this[0] will be created
+  + resource "aws_s3_bucket_policy" "this" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + policy = (known after apply)
+      + region = "us-east-1"
+    }
+
+  # module.files_bucket.module.bucket.aws_s3_bucket_public_access_block.this[0] will be created
+  + resource "aws_s3_bucket_public_access_block" "this" {
+      + block_public_acls       = true
+      + block_public_policy     = true
+      + bucket                  = (known after apply)
+      + id                      = (known after apply)
+      + ignore_public_acls      = true
+      + region                  = "us-east-1"
+      + restrict_public_buckets = true
+      + skip_destroy            = true
+    }
+
+  # module.files_bucket.module.bucket.aws_s3_bucket_server_side_encryption_configuration.this[0] will be created
+  + resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + region = "us-east-1"
+
+      + rule {
+          + blocked_encryption_types = (known after apply)
+          + bucket_key_enabled       = true
+
+          + apply_server_side_encryption_by_default {
+              + kms_master_key_id = (known after apply)
+              + sse_algorithm     = "AES256"
+            }
+        }
+    }
+
+  # module.files_bucket.module.bucket.aws_s3_bucket_versioning.this[0] will be created
+  + resource "aws_s3_bucket_versioning" "this" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + region = "us-east-1"
+
+      + versioning_configuration {
+          + mfa_delete = (known after apply)
+          + status     = "Enabled"
+        }
+    }
+
+  # module.monitoring.module.alerts_topic.data.aws_iam_policy_document.this[0] will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "this" {
+      + id                        = (known after apply)
+      + json                      = (known after apply)
+      + minified_json             = (known after apply)
+      + override_policy_documents = []
+      + source_policy_documents   = []
+
+      + statement {
+          + actions   = [
+              + "sns:Publish",
+            ]
+          + effect    = "Allow"
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "AllowCloudWatchAlarms"
+
+          + condition {
+              + test     = "StringEquals"
+              + values   = [
+                  + "123456789012",
+                ]
+              + variable = "aws:SourceAccount"
+            }
+
+          + principals {
+              + identifiers = [
+                  + "cloudwatch.amazonaws.com",
+                ]
+              + type        = "Service"
+            }
+        }
+    }
+
+  # module.monitoring.module.alerts_topic.aws_sns_topic.this[0] will be created
+  + resource "aws_sns_topic" "this" {
+      + arn                         = (known after apply)
+      + beginning_archive_time      = (known after apply)
+      + content_based_deduplication = false
+      + fifo_throughput_scope       = (known after apply)
+      + fifo_topic                  = false
+      + id                          = (known after apply)
+      + kms_master_key_id           = "alias/aws/sns"
+      + maximum_message_size        = (known after apply)
+      + name                        = "sledge-dev-alerts"
+      + name_prefix                 = (known after apply)
+      + owner                       = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "us-east-1"
+      + signature_version           = (known after apply)
+      + tags                        = {
+          + "Environment" = "dev"
+          + "Project"     = "sledge"
+        }
+      + tags_all                    = {
+          + "Environment" = "dev"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "sledge"
+          + "Repository"  = "mallikmatiullah/sledge-infra-task"
+        }
+      + tracing_config              = (known after apply)
+    }
+
+  # module.monitoring.module.alerts_topic.aws_sns_topic_policy.this[0] will be created
+  + resource "aws_sns_topic_policy" "this" {
+      + arn    = (known after apply)
+      + id     = (known after apply)
+      + owner  = (known after apply)
+      + policy = (known after apply)
+      + region = "us-east-1"
+    }
+
+  # module.monitoring.module.api_5xx_alarm.aws_cloudwatch_metric_alarm.this[0] will be created
+  + resource "aws_cloudwatch_metric_alarm" "this" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = (known after apply)
+      + alarm_name                            = "sledge-dev-api-5xx"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+      + datapoints_to_alarm                   = 2
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 5
+      + id                                    = (known after apply)
+      + metric_name                           = "5xx"
+      + namespace                             = "AWS/ApiGateway"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + region                                = "us-east-1"
+      + statistic                             = "Sum"
+      + tags                                  = {
+          + "Environment" = "dev"
+          + "Project"     = "sledge"
+        }
+      + tags_all                              = {
+          + "Environment" = "dev"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "sledge"
+          + "Repository"  = "mallikmatiullah/sledge-infra-task"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+    }
+
+Plan: 24 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + alerts_topic_arn = (known after apply)
+  + api_endpoint     = (known after apply)
+  + app_role_arn     = (known after apply)
+  + app_secret_arn   = (known after apply)
+  + deploy_role_arn  = (known after apply)
+  + files_bucket     = (known after apply)
+  + function_name    = "sledge-dev-api"

@@ -153,3 +153,10 @@ What I'd add next, roughly in priority order:
    gating job.
 10. **The upload size isn't limited.** A presigned PUT can't enforce a size
     limit. A presigned POST with a `content-length-range` condition would.
+11. **State bucket versioning is off.** The bucket was created by hand and
+    doesn't have versioning or a TLS-only policy yet (the steps are in
+    [terraform-backend.md](terraform-backend.md)). Without versioning, a
+    corrupted or deleted state file can't be recovered.
+12. **The provider lock file covers `linux_amd64` only.** Running
+    `terraform providers lock -platform=darwin_arm64 -platform=windows_amd64`
+    would add checksums for other machines.
